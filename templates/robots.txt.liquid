@@ -2,7 +2,7 @@
   {{- group.user_agent }}
 
   {%- for rule in group.rules -%}
-    {% comment %} {{ rule }} {% endcomment %}
+    {{ rule }}
   {%- endfor -%}
 
   {%- if group.user_agent.value == '*' -%}
