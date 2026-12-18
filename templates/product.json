@@ -162,6 +162,12 @@
             "content": "",
             "page": "sizing-charts"
           }
+        },
+        "holiday_stock_note": {
+          "type": "custom_liquid",
+          "settings": {
+            "custom_liquid": "{% if product.tags contains 'HOLIDAY26' %}{% assign v = product.selected_or_first_available_variant %}{% if v.inventory_management == 'shopify' %}<p class=\"product__inventory\" role=\"status\">{% if v.inventory_quantity > 0 %}<span class=\"svg-wrapper\" style=\"color: rgb(62, 214, 96)\">{{ 'icon-inventory-status.svg' | inline_asset_content }}</span>In stock{% elsif v.inventory_policy == 'continue' %}<span class=\"svg-wrapper\" style=\"color: rgb(192, 167, 101)\">{{ 'icon-inventory-status.svg' | inline_asset_content }}</span>Made to order. Contact us for delivery time.{% endif %}</p>{% endif %}{% endif %}"
+          }
         }
       },
       "block_order": [
@@ -171,6 +177,7 @@
         "quantity_selector",
         "af32eada-4304-4eca-a35c-619c5f5f2895",
         "5c274390-3fa7-45c4-843d-6f0d02d6fb55",
+        "holiday_stock_note",
         "buy_buttons",
         "advisor_contact",
         "icon_with_text_NtNQJr",

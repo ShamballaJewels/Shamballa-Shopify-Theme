@@ -3712,3 +3712,22 @@ details-disclosure > details {
 ::-webkit-scrollbar-corner {
   background: transparent;
 }
+
+}
+/* ^ closes a media query that was left open in the original file, so the rules below apply at all screen sizes */
+/* Klein & Co – Dec 2026: main menu lettering on one baseline + beige hover line */
+@media screen and (min-width: 990px) {
+  .header__inline-menu .list-menu--inline > li > .header__menu-item > span,
+  .header__inline-menu .list-menu--inline > li summary.header__menu-item > span {
+    text-transform: uppercase;
+    font-size: 0.82em;
+    letter-spacing: 0.08em;
+  }
+}
+.header__menu-item,
+.header__menu-item span,
+.header__menu-item:hover span,
+details[open] > .header__menu-item,
+.header__active-menu-item {
+  text-decoration-color: #c0a765;
+}

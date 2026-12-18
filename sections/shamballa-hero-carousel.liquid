@@ -1,0 +1,248 @@
+{%- comment -%}
+  Shamballa hero carousel: auto-rotating slides with arrows, line markers,
+  pause on hover/focus and a pause button. Slides are blocks (image, video or colour).
+{%- endcomment -%}
+{%- liquid
+  assign accent = section.settings.accent_color
+  assign slide_count = section.blocks.size
+-%}
+{%- style -%}
+  #shc-{{ section.id }} { --shc-accent: {{ accent }}; --shc-h: {{ section.settings.height_mobile }}px; --shc-shade: {{ section.settings.overlay_opacity | divided_by: 100.0 }}; }
+  @media screen and (min-width: 750px) { #shc-{{ section.id }} { --shc-h: {{ section.settings.height_desktop }}px; } }
+  .shc { position: relative; display: block; height: var(--shc-h); overflow: hidden; background: #1c1c1c; touch-action: pan-y; }
+  @media screen and (min-width: 990px) { .shc { height: clamp(48rem, calc(100svh - 25.5rem), var(--shc-h)); } }
+  .shc__slide { position: absolute; inset: 0; opacity: 0; visibility: hidden; transition: opacity .7s ease, visibility 0s linear .7s; }
+  .shc__slide.is-active { opacity: 1; visibility: visible; transition: opacity .7s ease, visibility 0s; z-index: 1; }
+  .shc__media, .shc__media img, .shc__media video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .shc__media--mobile { display: none; }
+  @media screen and (max-width: 749px) { .shc__media--has-mobile { display: none; } .shc__media--mobile { display: block; } }
+  .shc__shade { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,var(--shc-shade)) 0%, rgba(0,0,0,0) 45%); pointer-events: none; }
+  .shc__content { position: absolute; left: clamp(5.6rem, 13vw, 22rem); right: clamp(5.6rem, 13vw, 22rem); bottom: clamp(2.4rem, 2.4vw, 3.6rem); color: var(--shc-text, #fff); text-align: left; }
+  .shc__title { margin: 0; color: inherit; font-family: 'TrajanPro', serif; font-weight: 400; font-size: clamp(2.2rem, 2.4vw, 3.4rem); line-height: 1.05; letter-spacing: .02em; text-transform: capitalize; }
+  .shc__subtitle { margin: 1rem 0 0; color: inherit; font-size: 1.6rem; line-height: 1.5; max-width: 52rem; }
+  .shc__link { display: inline-block; margin-top: 0; padding: .2rem 0; color: inherit; font-size: 1.4rem; font-weight: 600; letter-spacing: .02em; text-decoration: underline; text-underline-offset: .4rem; transition: text-decoration-color .2s ease; }
+  .shc__link:hover { text-decoration-color: var(--shc-accent); }
+  .shc__arrow { position: absolute; top: 50%; z-index: 2; transform: translateY(-50%); width: 4.8rem; height: 6.4rem; display: grid; place-items: center; padding: 0; border: 0; background: transparent; color: var(--shc-accent); cursor: pointer; }
+  .shc__arrow svg { width: 1.6rem; height: 3.4rem; filter: drop-shadow(0 1px 2px rgba(0,0,0,.35)); transition: transform .2s ease; }
+  .shc__arrow--prev { left: clamp(.4rem, 2vw, 3.6rem); }
+  .shc__arrow--prev svg { transform: scaleX(-1); }
+  .shc__arrow--next { right: clamp(.4rem, 2vw, 3.6rem); }
+  .shc__arrow--next:hover svg { transform: translateX(3px); }
+  .shc__arrow--prev:hover svg { transform: scaleX(-1) translateX(3px); }
+  .shc__controls { position: absolute; z-index: 2; left: 0; right: 0; bottom: 1.2rem; display: flex; justify-content: center; align-items: center; gap: .2rem; }
+  .shc__marker { width: 3.2rem; height: 3.2rem; padding: 0 .5rem; border: 0; background: transparent; cursor: pointer; }
+  .shc__marker::after { content: ''; display: block; height: 1px; background: rgba(255,255,255,.75); transition: background .3s ease, height .3s ease; }
+  .shc__marker[aria-current="true"]::after { height: 2px; background: var(--shc-accent); }
+  .shc__pause { width: 3.2rem; height: 3.2rem; margin-left: .6rem; padding: 0; border: 0; background: transparent; color: rgba(255,255,255,.85); cursor: pointer; display: grid; place-items: center; }
+  .shc__pause svg { width: 1rem; height: 1rem; }
+  .shc__pause .shc__icon-play, .shc__pause[aria-pressed="true"] .shc__icon-pause { display: none; }
+  .shc__pause[aria-pressed="true"] .shc__icon-play { display: block; }
+  .shc :focus-visible { outline: 2px solid var(--shc-accent); outline-offset: 2px; }
+  @media screen and (max-width: 749px) {
+    .shc__content { left: 2.4rem; right: 2.4rem; bottom: 4.8rem; }
+    .shc__arrow { width: 4.4rem; }
+    .shc__arrow svg { width: 1.2rem; height: 2.6rem; }
+  }
+  @media (prefers-reduced-motion: reduce) { .shc__slide, .shc__slide.is-active { transition: none; } }
+{%- endstyle -%}
+
+<shamballa-hero-carousel
+  id="shc-{{ section.id }}"
+  class="shc"
+  role="region"
+  aria-roledescription="{{ 'sections.slideshow.carousel' | t }}"
+  aria-label="{{ section.settings.accessibility_info | escape }}"
+  data-autoplay="{{ section.settings.auto_rotate }}"
+  data-speed="{{ section.settings.speed }}"
+>
+  {%- for block in section.blocks -%}
+    {%- liquid
+      assign s = block.settings
+      assign has_mobile = false
+      if s.image_mobile != blank
+        assign has_mobile = true
+      endif
+    -%}
+    <div
+      class="shc__slide{% if forloop.first %} is-active{% endif %}"
+      role="group"
+      aria-roledescription="{{ 'sections.slideshow.slide' | t }}"
+      aria-label="{{ forloop.index }} / {{ forloop.length }}"
+      style="background: {{ s.background }}; --shc-text: {{ s.text_color }};"
+      {% unless forloop.first %}inert{% endunless %}
+      {{ block.shopify_attributes }}
+    >
+      {%- if s.video != blank -%}
+        <div class="shc__media">
+          {{ s.video | video_tag: image_size: '1920x', autoplay: false, loop: true, muted: true, controls: false, playsinline: true, preload: 'metadata' }}
+        </div>
+      {%- elsif s.image != blank -%}
+        <div class="shc__media{% if has_mobile %} shc__media--has-mobile{% endif %}">
+          {%- if forloop.first -%}
+            {{ s.image | image_url: width: 2400 | image_tag: widths: '750, 1100, 1500, 1780, 2000, 2400', sizes: '100vw', loading: 'eager', fetchpriority: 'high' }}
+          {%- else -%}
+            {{ s.image | image_url: width: 2400 | image_tag: widths: '750, 1100, 1500, 1780, 2000, 2400', sizes: '100vw', loading: 'lazy' }}
+          {%- endif -%}
+        </div>
+        {%- if has_mobile -%}
+          <div class="shc__media shc__media--mobile">
+            {{ s.image_mobile | image_url: width: 1200 | image_tag: widths: '500, 750, 1000, 1200', sizes: '100vw', loading: 'lazy' }}
+          </div>
+        {%- endif -%}
+      {%- endif -%}
+      <span class="shc__shade"></span>
+      <div class="shc__content">
+        {%- if s.title != blank -%}
+          <h2 class="shc__title">{{ s.title | escape }}</h2>
+        {%- endif -%}
+        {%- if s.subtitle != blank -%}
+          <p class="shc__subtitle">{{ s.subtitle | escape }}</p>
+        {%- endif -%}
+        {%- if s.link_label != blank -%}
+          <a class="shc__link" href="{{ s.link | default: '#' }}">{{ s.link_label | escape }}</a>
+        {%- endif -%}
+      </div>
+    </div>
+  {%- endfor -%}
+
+  {%- if slide_count > 1 -%}
+    <button type="button" class="shc__arrow shc__arrow--prev" data-prev aria-label="{{ 'sections.slideshow.previous_slideshow' | t }}">
+      <svg viewBox="0 0 465 1000" aria-hidden="true" focusable="false"><g transform="translate(0,948) scale(1,-1)"><path fill="currentColor" d="M2.040 938.382c6.171-3.167 12.315-6.523 17.378-11.342 112.277-115.958 227.774-228.857 338.563-346.304 26.229-27.934 52.89-55.624 76.601-85.805 12.587-16.592 25.443-34.674 27.69-56.003 1.408-16.105 1.137-33.104-6.009-47.964-11.639-24.794-30.37-45.23-48.072-65.802-125.73-137.531-259.606-267.293-389.342-400.954-4.737-4.683-10.962-7.227-16.972-9.826 0.406 22.331 10.394 42.632 17.54 63.311 32.589 89.837 70.538 177.564 104.048 267.023 19.461 53.892 38.003 109.164 40.981 166.846 2.815 52.863-10.583 104.861-26.689 154.747-18.65 55.678-41.17 109.922-62.878 164.463-23.441 58.277-46.313 116.852-67.372 176.048-3.763 10.096-5.306 20.815-5.468 31.561z"/></g></svg>
+    </button>
+    <button type="button" class="shc__arrow shc__arrow--next" data-next aria-label="{{ 'sections.slideshow.next_slideshow' | t }}">
+      <svg viewBox="0 0 465 1000" aria-hidden="true" focusable="false"><g transform="translate(0,948) scale(1,-1)"><path fill="currentColor" d="M2.040 938.382c6.171-3.167 12.315-6.523 17.378-11.342 112.277-115.958 227.774-228.857 338.563-346.304 26.229-27.934 52.89-55.624 76.601-85.805 12.587-16.592 25.443-34.674 27.69-56.003 1.408-16.105 1.137-33.104-6.009-47.964-11.639-24.794-30.37-45.23-48.072-65.802-125.73-137.531-259.606-267.293-389.342-400.954-4.737-4.683-10.962-7.227-16.972-9.826 0.406 22.331 10.394 42.632 17.54 63.311 32.589 89.837 70.538 177.564 104.048 267.023 19.461 53.892 38.003 109.164 40.981 166.846 2.815 52.863-10.583 104.861-26.689 154.747-18.65 55.678-41.17 109.922-62.878 164.463-23.441 58.277-46.313 116.852-67.372 176.048-3.763 10.096-5.306 20.815-5.468 31.561z"/></g></svg>
+    </button>
+    <div class="shc__controls">
+      {%- for block in section.blocks -%}
+        <button type="button" class="shc__marker" data-marker="{{ forloop.index0 }}" aria-label="{{ 'sections.slideshow.load_slide' | t }} {{ forloop.index }}"{% if forloop.first %} aria-current="true"{% endif %}></button>
+      {%- endfor -%}
+      {%- if section.settings.auto_rotate and section.settings.show_pause_button -%}
+        <button type="button" class="shc__pause" data-pause aria-pressed="false" aria-label="{{ 'sections.slideshow.pause_slideshow' | t }}">
+          <svg class="shc__icon-pause" viewBox="0 0 10 10" aria-hidden="true" focusable="false"><path fill="currentColor" d="M1 0h3v10H1zM6 0h3v10H6z"/></svg>
+          <svg class="shc__icon-play" viewBox="0 0 10 10" aria-hidden="true" focusable="false"><path fill="currentColor" d="M1 0l9 5-9 5z"/></svg>
+        </button>
+      {%- endif -%}
+    </div>
+  {%- endif -%}
+</shamballa-hero-carousel>
+
+<script>
+  if (!customElements.get('shamballa-hero-carousel')) {
+    customElements.define('shamballa-hero-carousel', class extends HTMLElement {
+      connectedCallback() {
+        this.slides = Array.from(this.querySelectorAll('.shc__slide'));
+        this.markers = Array.from(this.querySelectorAll('[data-marker]'));
+        this.pauseButton = this.querySelector('[data-pause]');
+        this.index = 0;
+        this.hovering = false;
+        this.stopped = false;
+        this.reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        this.autoplay = this.dataset.autoplay === 'true' && this.slides.length > 1 && !this.reduced && !(window.Shopify && Shopify.designMode);
+        this.speed = Math.max(2, parseInt(this.dataset.speed, 10) || 4) * 1000;
+        const prev = this.querySelector('[data-prev]');
+        const next = this.querySelector('[data-next]');
+        if (prev) prev.addEventListener('click', () => this.show(this.index - 1, true));
+        if (next) next.addEventListener('click', () => this.show(this.index + 1, true));
+        this.markers.forEach((m, i) => m.addEventListener('click', () => this.show(i, true)));
+        if (this.pauseButton) {
+          if (!this.autoplay) this.pauseButton.hidden = true;
+          this.pauseButton.addEventListener('click', () => {
+            this.stopped = !this.stopped;
+            this.pauseButton.setAttribute('aria-pressed', String(this.stopped));
+            this.schedule();
+          });
+        }
+        this.addEventListener('mouseenter', () => { this.hovering = true; this.schedule(); });
+        this.addEventListener('mouseleave', () => { this.hovering = false; this.schedule(); });
+        this.addEventListener('focusin', () => { this.focused = true; this.schedule(); });
+        this.addEventListener('focusout', () => { this.focused = false; this.schedule(); });
+        this.addEventListener('keydown', (e) => {
+          if (e.key === 'ArrowLeft') this.show(this.index - 1, true);
+          if (e.key === 'ArrowRight') this.show(this.index + 1, true);
+        });
+        this.addEventListener('touchstart', (e) => { this.touch = e.touches[0]; }, { passive: true });
+        this.addEventListener('touchend', (e) => {
+          if (!this.touch) return;
+          const dx = e.changedTouches[0].clientX - this.touch.clientX;
+          const dy = e.changedTouches[0].clientY - this.touch.clientY;
+          if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) this.show(this.index + (dx < 0 ? 1 : -1), true);
+          this.touch = null;
+        }, { passive: true });
+        document.addEventListener('visibilitychange', () => this.schedule());
+        this.addEventListener('shopify:block:select', (e) => {
+          const i = this.slides.indexOf(e.target);
+          if (i > -1) this.show(i, false);
+        });
+        this.playVideo();
+        this.schedule();
+      }
+      disconnectedCallback() { clearTimeout(this.timer); }
+      show(i, byUser) {
+        const count = this.slides.length;
+        this.index = (i + count) % count;
+        this.slides.forEach((slide, n) => {
+          const active = n === this.index;
+          slide.classList.toggle('is-active', active);
+          slide.toggleAttribute('inert', !active);
+        });
+        this.markers.forEach((m, n) => {
+          if (n === this.index) m.setAttribute('aria-current', 'true');
+          else m.removeAttribute('aria-current');
+        });
+        this.playVideo();
+        this.schedule();
+      }
+      playVideo() {
+        this.slides.forEach((slide, n) => {
+          const video = slide.querySelector('video');
+          if (!video) return;
+          if (n === this.index && !this.reduced) { const p = video.play(); if (p && p.catch) p.catch(() => {}); }
+          else video.pause();
+        });
+      }
+      schedule() {
+        clearTimeout(this.timer);
+        if (!this.autoplay || this.stopped || this.hovering || this.focused || document.hidden) return;
+        this.timer = setTimeout(() => this.show(this.index + 1, false), this.speed);
+      }
+    });
+  }
+</script>
+
+{% schema %}
+{
+  "name": "Shamballa hero carousel",
+  "tag": "section",
+  "max_blocks": 6,
+  "settings": [
+    { "type": "range", "id": "height_desktop", "label": "Height (desktop, maximum)", "info": "On desktop the carousel shrinks to fit the screen, so the text stays visible without scrolling.", "min": 400, "max": 900, "step": 10, "unit": "px", "default": 700 },
+    { "type": "range", "id": "height_mobile", "label": "Height (mobile)", "min": 300, "max": 800, "step": 10, "unit": "px", "default": 600 },
+    { "type": "checkbox", "id": "auto_rotate", "label": "Rotate slides automatically", "info": "Pauses when the visitor hovers over the carousel.", "default": true },
+    { "type": "range", "id": "speed", "label": "Seconds per slide", "min": 3, "max": 10, "step": 1, "unit": "s", "default": 4 },
+    { "type": "checkbox", "id": "show_pause_button", "label": "Show pause button", "info": "Lets visitors stop the automatic rotation. Recommended for accessibility.", "default": true },
+    { "type": "color", "id": "accent_color", "label": "Accent colour (arrows, active marker)", "default": "#C0A765" },
+    { "type": "range", "id": "overlay_opacity", "label": "Bottom shade behind text", "min": 0, "max": 80, "step": 5, "unit": "%", "default": 45 },
+    { "type": "text", "id": "accessibility_info", "label": "Carousel description (screen readers)", "default": "Featured collections" }
+  ],
+  "blocks": [
+    {
+      "type": "slide",
+      "name": "Slide",
+      "settings": [
+        { "type": "image_picker", "id": "image", "label": "Image" },
+        { "type": "image_picker", "id": "image_mobile", "label": "Image (mobile, optional)" },
+        { "type": "video", "id": "video", "label": "Video (replaces image)" },
+        { "type": "color", "id": "background", "label": "Background colour (when no image)", "default": "#341B26" },
+        { "type": "text", "id": "title", "label": "Title", "default": "Collection Title" },
+        { "type": "text", "id": "subtitle", "label": "Subtitle (optional)" },
+        { "type": "text", "id": "link_label", "label": "Link text", "default": "Explore the collection" },
+        { "type": "url", "id": "link", "label": "Link" },
+        { "type": "color", "id": "text_color", "label": "Text colour", "default": "#FFFFFF" }
+      ]
+    }
+  ],
+  "presets": [
+    { "name": "Shamballa hero carousel", "blocks": [ { "type": "slide" }, { "type": "slide" } ] }
+  ]
+}
+{% endschema %}
